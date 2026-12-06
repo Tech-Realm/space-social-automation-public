@@ -1,0 +1,184 @@
+{
+ "name": "Social posting API: youtube",
+ "flow": [
+  {
+   "id": 1,
+   "module": "gateway:CustomWebHook",
+   "version": 1,
+   "parameters": {
+    "maxResults": 1
+   },
+   "mapper": {},
+   "metadata": {
+    "designer": {
+     "x": -600,
+     "y": 0
+    },
+    "restore": {
+     "parameters": {
+      "hook": {}
+     }
+    },
+    "parameters": [
+     {
+      "name": "hook",
+      "type": "hook:gateway-webhook",
+      "label": "Webhook",
+      "required": true
+     },
+     {
+      "name": "maxResults",
+      "type": "number",
+      "label": "Maximum number of results"
+     }
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "module": "builtin:BasicRouter",
+   "version": 1,
+   "mapper": null,
+   "metadata": {
+    "designer": {
+     "x": -300,
+     "y": 0
+    }
+   },
+   "routes": [
+    {
+     "flow": [
+      {
+       "module": "youtube:uploadVideo",
+       "version": 4,
+       "parameters": {},
+       "metadata": {
+        "designer": {
+         "x": 300,
+         "y": 0,
+         "name": "youtube.video [draft]"
+        }
+       },
+       "id": 10,
+       "mapper": {
+        "title": "{{1.title}}",
+        "description": "{{1.text}}",
+        "privacyStatus": "{{ifempty(1.privacy; \"private\")}}",
+        "url": "{{1.video_url}}"
+       },
+       "filter": {
+        "name": "youtube.video",
+        "conditions": [
+         [
+          {
+           "a": "{{1.token}}",
+           "b": "REPLACE_WITH_A_LONG_RANDOM_TOKEN",
+           "o": "text:equal"
+          },
+          {
+           "a": "{{1.action}}",
+           "b": "youtube.video",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       }
+      },
+      {
+       "id": 11,
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "parameters": {},
+       "mapper": {
+        "status": "200",
+        "body": "{\n  \"ok\": true,\n  \"action\": \"youtube.video\",\n  \"video_id\": \"{{10.id}}\"\n}",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          },
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ]
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 600,
+         "y": 0
+        }
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "metadata": {
+  "instant": true,
+  "version": 1,
+  "designer": {
+   "orphans": []
+  },
+  "scenario": {
+   "dlq": false,
+   "slots": null,
+   "dataloss": false,
+   "maxErrors": 3,
+   "autoCommit": true,
+   "roundtrips": 1,
+   "sequential": false,
+   "confidential": false,
+   "freshVariables": false,
+   "autoCommitTriggerLast": true
+  }
+ }
+}

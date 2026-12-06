@@ -1,0 +1,9 @@
+id: social-automation-public
+title: "Social media automation (public packs)"
+category: data-growth
+category_title: "Data & growth"
+visibility: public-approved
+owner: waleed
+description: "Post to your own social accounts from an agent at no cost: verified connections you do not have to get approved yourself, importable workflows, one content queue."
+license: MIT
+env: []

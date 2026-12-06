@@ -1,0 +1,2314 @@
+{
+ "flow": [
+  {
+   "id": 1,
+   "mapper": {},
+   "module": "gateway:CustomWebHook",
+   "version": 1,
+   "metadata": {
+    "restore": {
+     "parameters": {}
+    },
+    "designer": {
+     "x": -900,
+     "y": 0
+    },
+    "parameters": [
+     {
+      "name": "hook",
+      "type": "hook:gateway-webhook",
+      "label": "Webhook",
+      "required": true
+     },
+     {
+      "name": "maxResults",
+      "type": "number",
+      "label": "Maximum number of results"
+     }
+    ]
+   },
+   "parameters": {
+    "maxResults": 1
+   }
+  },
+  {
+   "id": 2,
+   "mapper": null,
+   "module": "builtin:BasicRouter",
+   "routes": [
+    {
+     "flow": [
+      {
+       "id": 4,
+       "filter": {
+        "name": "action = linkedin:listOrganizationPosts2",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:listOrganizationPosts2",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "limit": "{{ifempty(1.limit; 10)}}",
+        "organization": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:listOrganizationPosts2",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organization",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "organization": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": -1650
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 104,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:listOrganizationPosts2\",\n  \"id\": \"{{4.id}}\",\n  \"commentary\": \"{{4.commentary}}\",\n  \"created_at\": \"{{4.createdAt}}\",\n  \"published_at\": \"{{4.publishedAt}}\",\n  \"author\": \"{{4.author}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -1650
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 5,
+       "filter": {
+        "name": "action = linkedin:CreateTextShare",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:CreateTextShare",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "content": "{{ifempty(1.fortextpost; 1.text)}}",
+        "visibility": "PUBLIC",
+        "organization": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID",
+        "feedDistribution": "MAIN_FEED",
+        "isReshareDisabledByAuthor": false
+       },
+       "module": "linkedin:CreateTextShare",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organization",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "content",
+          "type": "text",
+          "label": "Content",
+          "required": true
+         },
+         {
+          "name": "mentions",
+          "spec": [
+           {
+            "name": "entity",
+            "type": "select",
+            "label": "Entity",
+            "options": [
+             {
+              "label": "Person",
+              "value": "member",
+              "nested": [
+               {
+                "help": "For example, `urn:li:person:1234`. Only mention someone with a connection to the authenticated user.",
+                "name": "urn",
+                "type": "text",
+                "label": "Entity URN",
+                "required": true
+               }
+              ]
+             },
+             {
+              "label": "Company",
+              "value": "company",
+              "nested": [
+               {
+                "help": "For example, `urn:li:organization:REPLACE_LINKEDIN_ORG_ID`.",
+                "name": "urn",
+                "type": "text",
+                "label": "Entity URN",
+                "required": true
+               }
+              ]
+             }
+            ],
+            "required": true
+           },
+           {
+            "name": "name",
+            "type": "text",
+            "label": "Entity Name",
+            "required": true
+           },
+           {
+            "name": "start",
+            "type": "number",
+            "label": "Start",
+            "required": true
+           }
+          ],
+          "type": "array",
+          "label": "Mentions"
+         },
+         {
+          "name": "type",
+          "type": "select",
+          "label": "Media Type",
+          "validate": {
+           "enum": [
+            "ARTICLE"
+           ]
+          }
+         },
+         {
+          "name": "visibility",
+          "type": "select",
+          "label": "Visibility",
+          "required": true,
+          "validate": {
+           "enum": [
+            "PUBLIC",
+            "LOGGED_IN"
+           ]
+          }
+         },
+         {
+          "name": "feedDistribution",
+          "type": "select",
+          "label": "Feed Distribution",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MAIN_FEED",
+            "NONE"
+           ]
+          }
+         },
+         {
+          "name": "isReshareDisabledByAuthor",
+          "type": "boolean",
+          "label": "Is Reshare Disabled",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "type": {
+           "mode": "chose",
+           "empty": true
+          },
+          "mentions": {
+           "mode": "chose"
+          },
+          "visibility": {
+           "mode": "chose"
+          },
+          "organization": {
+           "mode": "chose"
+          },
+          "feedDistribution": {
+           "mode": "chose"
+          },
+          "isReshareDisabledByAuthor": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -530,
+         "y": -1433
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 105,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:CreateTextShare\",\n  \"post_id\": \"{{5.id}}\",\n  \"share\": \"{{5.share}}\",\n  \"urn\": \"{{5.urn}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -1350
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 16,
+       "filter": {
+        "name": "action = linkedin:CreateArticlePost",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:CreateArticlePost",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "type": "ARTICLE",
+        "media": {
+         "title": "{{1.article_title}}",
+         "thumbnail": {
+          "data": "{{1.thumbnail_data}}",
+          "fileName": "{{1.thumbnail_file_name}}",
+          "thumbnailAltText": "{{1.thumbnail_alt_text}}"
+         },
+         "description": "{{1.article_description}}",
+         "originalUrl": "{{1.article_url}}"
+        },
+        "content": "{{ifempty(1.fortextpost; 1.text)}}",
+        "visibility": "PUBLIC",
+        "organization": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID",
+        "feedDistribution": "MAIN_FEED",
+        "isReshareDisabledByAuthor": false
+       },
+       "module": "linkedin:CreateTextShare",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organization",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "content",
+          "type": "text",
+          "label": "Content",
+          "required": true
+         },
+         {
+          "name": "mentions",
+          "spec": [
+           {
+            "name": "entity",
+            "type": "select",
+            "label": "Entity",
+            "options": [
+             {
+              "label": "Person",
+              "value": "member",
+              "nested": [
+               {
+                "help": "For example, `urn:li:person:1234`. Only mention someone with a connection to the authenticated user.",
+                "name": "urn",
+                "type": "text",
+                "label": "Entity URN",
+                "required": true
+               }
+              ]
+             },
+             {
+              "label": "Company",
+              "value": "company",
+              "nested": [
+               {
+                "help": "For example, `urn:li:organization:REPLACE_LINKEDIN_ORG_ID`.",
+                "name": "urn",
+                "type": "text",
+                "label": "Entity URN",
+                "required": true
+               }
+              ]
+             }
+            ],
+            "required": true
+           },
+           {
+            "name": "name",
+            "type": "text",
+            "label": "Entity Name",
+            "required": true
+           },
+           {
+            "name": "start",
+            "type": "number",
+            "label": "Start",
+            "required": true
+           }
+          ],
+          "type": "array",
+          "label": "Mentions"
+         },
+         {
+          "name": "type",
+          "type": "select",
+          "label": "Media Type",
+          "validate": {
+           "enum": [
+            "ARTICLE"
+           ]
+          }
+         },
+         {
+          "name": "visibility",
+          "type": "select",
+          "label": "Visibility",
+          "required": true,
+          "validate": {
+           "enum": [
+            "PUBLIC",
+            "LOGGED_IN"
+           ]
+          }
+         },
+         {
+          "name": "feedDistribution",
+          "type": "select",
+          "label": "Feed Distribution",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MAIN_FEED",
+            "NONE"
+           ]
+          }
+         },
+         {
+          "name": "isReshareDisabledByAuthor",
+          "type": "boolean",
+          "label": "Is Reshare Disabled",
+          "required": true
+         },
+         {
+          "name": "media",
+          "spec": [
+           {
+            "name": "originalUrl",
+            "type": "url",
+            "label": "URL",
+            "required": true
+           },
+           {
+            "name": "title",
+            "type": "text",
+            "label": "Title",
+            "required": true,
+            "validate": {
+             "max": 400
+            }
+           },
+           {
+            "name": "description",
+            "type": "text",
+            "label": "Description",
+            "validate": {
+             "max": 4086
+            }
+           },
+           {
+            "name": "thumbnail",
+            "spec": [
+             {
+              "name": "fileName",
+              "type": "text",
+              "label": "File name"
+             },
+             {
+              "name": "data",
+              "type": "buffer",
+              "label": "Data"
+             },
+             {
+              "name": "thumbnailAltText",
+              "type": "text",
+              "label": "Thumbnail Alt Text",
+              "validate": {
+               "max": 4086
+              }
+             }
+            ],
+            "type": "collection",
+            "label": "Thumbnail"
+           }
+          ],
+          "type": "collection",
+          "label": "Link"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "type": {
+           "mode": "chose"
+          },
+          "mentions": {
+           "mode": "chose"
+          },
+          "visibility": {
+           "mode": "chose"
+          },
+          "organization": {
+           "mode": "chose"
+          },
+          "feedDistribution": {
+           "mode": "chose"
+          },
+          "isReshareDisabledByAuthor": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -243,
+         "y": -1317
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 116,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:CreateTextShare\",\n  \"article_post\": true,\n  \"post_id\": \"{{16.id}}\",\n  \"share\": \"{{16.share}}\",\n  \"urn\": \"{{16.urn}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -1200
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 6,
+       "filter": {
+        "name": "action = linkedin:CreateCompanyImagePost",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:CreateCompanyImagePost",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "url": "{{1.url}}",
+        "title": "{{1.title}}",
+        "method": "link",
+        "altText": "{{1.image_alt_text}}",
+        "content": "{{1.fortextpost}}",
+        "visibility": "PUBLIC",
+        "organization": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID",
+        "feedDistribution": "MAIN_FEED",
+        "isReshareDisabledByAuthor": false
+       },
+       "module": "linkedin:CreateCompanyImagePost",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organization",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "method",
+          "type": "select",
+          "label": "Choose Upload Method",
+          "required": true,
+          "validate": {
+           "enum": [
+            "upload",
+            "link"
+           ]
+          }
+         },
+         {
+          "name": "title",
+          "type": "text",
+          "label": "Title"
+         },
+         {
+          "name": "altText",
+          "type": "text",
+          "label": "Alt Text"
+         },
+         {
+          "name": "content",
+          "type": "text",
+          "label": "Content",
+          "required": true
+         },
+         {
+          "name": "visibility",
+          "type": "select",
+          "label": "Visibility",
+          "required": true,
+          "validate": {
+           "enum": [
+            "PUBLIC",
+            "CONNECTIONS",
+            "LOGGED_IN"
+           ]
+          }
+         },
+         {
+          "name": "feedDistribution",
+          "type": "select",
+          "label": "Feed Distribution",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MAIN_FEED",
+            "NONE"
+           ]
+          }
+         },
+         {
+          "name": "isReshareDisabledByAuthor",
+          "type": "boolean",
+          "label": "Is Reshare Disabled",
+          "required": true
+         },
+         {
+          "name": "url",
+          "type": "text",
+          "label": "Image URL",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "method": {},
+          "visibility": {
+           "mode": "chose"
+          },
+          "organization": {
+           "mode": "chose"
+          },
+          "feedDistribution": {
+           "mode": "chose"
+          },
+          "isReshareDisabledByAuthor": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": -1050
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 106,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:CreateCompanyImagePost\",\n  \"post_id\": \"{{6.id}}\",\n  \"image\": \"{{6.image}}\",\n  \"urn\": \"{{6.urn}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -1050
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 7,
+       "filter": {
+        "name": "action = linkedin:createOrganizationVideoPost",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:createOrganizationVideoPost",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "url": "{{1.video_url}}",
+        "title": "{{1.title}}",
+        "method": "link",
+        "content": "{{1.fortextpost}}",
+        "visibility": "PUBLIC",
+        "organization": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID",
+        "feedDistribution": "MAIN_FEED",
+        "isReshareDisabledByAuthor": false
+       },
+       "module": "linkedin:createOrganizationVideoPost",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organization",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "method",
+          "type": "select",
+          "label": "Choose Upload Method",
+          "required": true,
+          "validate": {
+           "enum": [
+            "upload",
+            "link"
+           ]
+          }
+         },
+         {
+          "name": "title",
+          "type": "text",
+          "label": "Title"
+         },
+         {
+          "name": "content",
+          "type": "text",
+          "label": "Content",
+          "required": true
+         },
+         {
+          "name": "visibility",
+          "type": "select",
+          "label": "Visibility",
+          "required": true,
+          "validate": {
+           "enum": [
+            "PUBLIC",
+            "LOGGED_IN"
+           ]
+          }
+         },
+         {
+          "name": "feedDistribution",
+          "type": "select",
+          "label": "Feed Distribution",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MAIN_FEED",
+            "NONE"
+           ]
+          }
+         },
+         {
+          "name": "isReshareDisabledByAuthor",
+          "type": "boolean",
+          "label": "Is Reshare Disabled",
+          "required": true
+         },
+         {
+          "name": "url",
+          "type": "text",
+          "label": "Video URL",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "method": {},
+          "visibility": {
+           "mode": "chose"
+          },
+          "organization": {
+           "mode": "chose"
+          },
+          "feedDistribution": {
+           "mode": "chose"
+          },
+          "isReshareDisabledByAuthor": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": -750
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 107,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:createOrganizationVideoPost\",\n  \"post_id\": \"{{7.id}}\",\n  \"video\": \"{{7.video}}\",\n  \"urn\": \"{{7.urn}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -750
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 8,
+       "filter": {
+        "name": "action = linkedin:getOrganizationPost2",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getOrganizationPost2",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "id": "{{1.post_id}}",
+        "viewContext": "AUTHOR"
+       },
+       "module": "linkedin:getOrganizationPost2",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "id",
+          "type": "text",
+          "label": "Post ID",
+          "required": true
+         },
+         {
+          "name": "viewContext",
+          "type": "select",
+          "label": "View Context",
+          "required": true,
+          "validate": {
+           "enum": [
+            "AUTHOR",
+            "READER"
+           ]
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "viewContext": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": -450
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 108,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:getOrganizationPost2\",\n  \"id\": \"{{8.id}}\",\n  \"commentary\": \"{{8.commentary}}\",\n  \"created_at\": \"{{8.createdAt}}\",\n  \"published_at\": \"{{8.publishedAt}}\",\n  \"author\": \"{{8.author}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -450
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 9,
+       "filter": {
+        "name": "action = linkedin:DeleteOrganizationPost",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:DeleteOrganizationPost",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "id": "{{1.post_id}}"
+       },
+       "module": "linkedin:DeleteOrganizationPost",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "id",
+          "type": "text",
+          "label": "Post ID",
+          "required": true
+         }
+        ],
+        "restore": {
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": -150
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 109,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module\": \"linkedin:DeleteOrganizationPost\",\n  \"post_id\": \"{{1.post_id}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -150
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 10,
+       "filter": {
+        "name": "action = linkedin:getFollowerStatistics",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getFollowerStatistics",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getFollowerStatistics",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 150
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 110,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 10,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 150
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 11,
+       "filter": {
+        "name": "action = linkedin:getFollowerStatisticsTime",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getFollowerStatisticsTime",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "end": "{{1.end}}",
+        "limit": "10",
+        "start": "{{1.start}}",
+        "timeGranularityType": "DAY",
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getFollowerStatisticsTime",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "timeGranularityType",
+          "type": "select",
+          "label": "View data as",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MONTH",
+            "DAY"
+           ]
+          }
+         },
+         {
+          "name": "start",
+          "type": "date",
+          "label": "Start",
+          "required": true
+         },
+         {
+          "name": "end",
+          "type": "date",
+          "label": "End"
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "timeGranularityType": {
+           "mode": "chose"
+          },
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 450
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 111,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 11,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 450
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 12,
+       "filter": {
+        "name": "action = linkedin:getPageStatistics",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getPageStatistics",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getPageStatistics",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 750
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 112,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 12,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 750
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 13,
+       "filter": {
+        "name": "action = linkedin:getPageStatisticsTime",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getPageStatisticsTime",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "end": "{{1.end}}",
+        "limit": "10",
+        "start": "{{1.start}}",
+        "timeGranularityType": "DAY",
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getPageStatisticsTime",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "timeGranularityType",
+          "type": "select",
+          "label": "View data as",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MONTH",
+            "DAY"
+           ]
+          }
+         },
+         {
+          "name": "start",
+          "type": "date",
+          "label": "Start",
+          "required": true
+         },
+         {
+          "name": "end",
+          "type": "date",
+          "label": "End"
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "timeGranularityType": {
+           "mode": "chose"
+          },
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 1050
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 113,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 13,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 1050
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 14,
+       "filter": {
+        "name": "action = linkedin:getShareStatistics",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getShareStatistics",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getShareStatistics",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 1350
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 114,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 14,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 1350
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 15,
+       "filter": {
+        "name": "action = linkedin:getShareStatisticsTime",
+        "conditions": [
+         [
+          {
+           "a": "{{1.action}}",
+           "b": "linkedin:getShareStatisticsTime",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "end": "{{1.end}}",
+        "limit": "10",
+        "start": "{{1.start}}",
+        "timeGranularityType": "DAY",
+        "organizationalEntity": "urn:li:organization:REPLACE_LINKEDIN_ORG_ID"
+       },
+       "module": "linkedin:getShareStatisticsTime",
+       "version": 2,
+       "metadata": {
+        "expect": [
+         {
+          "name": "organizationalEntity",
+          "type": "select",
+          "label": "Company",
+          "required": true
+         },
+         {
+          "name": "timeGranularityType",
+          "type": "select",
+          "label": "View data as",
+          "required": true,
+          "validate": {
+           "enum": [
+            "MONTH",
+            "DAY"
+           ]
+          }
+         },
+         {
+          "name": "start",
+          "type": "date",
+          "label": "Start",
+          "required": true
+         },
+         {
+          "name": "end",
+          "type": "date",
+          "label": "End"
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "timeGranularityType": {
+           "mode": "chose"
+          },
+          "organizationalEntity": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -250,
+         "y": 1650
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:linkedin2,linkedin-openid",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 115,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{1.action}}\",\n  \"module_id\": 15,\n  \"note\": \"Route completed. If you need additional fields, inspect this run in Make and map the module output fields in the response.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 1650
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    }
+   ],
+   "version": 1,
+   "metadata": {
+    "designer": {
+     "x": -560,
+     "y": 0
+    }
+   }
+  }
+ ],
+ "name": "LinkedIn company page API (webhook router)",
+ "metadata": {
+  "instant": true,
+  "version": 1,
+  "designer": {
+   "orphans": []
+  },
+  "scenario": {
+   "dlq": false,
+   "slots": null,
+   "dataloss": false,
+   "maxErrors": 3,
+   "autoCommit": true,
+   "roundtrips": 1,
+   "sequential": false,
+   "confidential": false,
+   "freshVariables": false,
+   "autoCommitTriggerLast": true
+  }
+ }
+}

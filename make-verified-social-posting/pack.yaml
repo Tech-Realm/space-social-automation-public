@@ -1,0 +1,69 @@
+name: make-verified-social-posting
+version: 1.0.0
+category: social-automation
+summary: "Your own posting API for LinkedIn, Facebook Pages and Instagram with no developer app or app review: importable Make.com blueprints (one webhook, one router, Make's already-verified connections) plus a queue client with dry run, ids written back and a credit cap."
+featured: true
+tier: crazy
+saves: "Meta developer-app setup, app review and business verification, LinkedIn API access approval, and a paid managed-OAuth or social-API subscription. No paid provider needed: about 330 posts a month fit Make's free plan."
+insight: "Make.com's built-in Instagram, Facebook, LinkedIn and YouTube apps are already verified by those platforms and work on the free plan; behind one webhook and a router they become your own posting API, instant and inside the two-scenario limit."
+needs:
+  env: []
+  tools: ["python3", "a Make.com account (free plan)"]
+tested_with: ["claude-fable-5-2"]
+license: MIT
+rights: "Our own spec and code (TechRealm), MIT."
+status: tested
+proven: true
+public_candidate: true
+keys_required: optional
+routes:
+  - id: make-free
+    cost: free
+    needs: {env: [], tools: ["python3"]}
+    description: "Import the blueprint into your own Make account, connect your pages in Make, post through your webhook"
+    note: "tier: free tier; cost: USD 0 up to 1,000 Make credits a month (about 330 posts), then Make's paid plans"
+level: L0
+outcome_id: "make-verified-social-posting"
+outcome: "A post published to your LinkedIn page, Facebook Page or Instagram business account by one JSON call to a webhook you own, with the post id written back to the queue."
+inputs: "see spec/SPEC.md Steps"
+tools: "python3, a Make.com account (free plan)"
+compute: own
+domain_knowledge: "spec/SPEC.md"
+evidence: "examples/ + outcome/EVIDENCE.md"
+compatibility: "macOS and Linux; Python 3.9+"
+paid_required: false
+own_route: make-free
+authored_by: agent:packs
+permissions:
+  network: "your Make webhook (hook.*.make.com); validate --online reads Make's public app catalogue"
+  paths: "the pack folder and the folder you point it at"
+  keys: "MAKE_SOCIAL_HOOK and MAKE_SOCIAL_TOKEN from the environment (yours)"
+  side_effects: "with --live only: publishes posts on the accounts you connected in Make; writes status back to your queue.csv and a credit ledger file"
+checks:
+  - name: blueprints-valid
+    run: "for f in all-in-one linkedin-facebook instagram.draft youtube.draft; do python3 code/validate_blueprint.py blueprints/$f.json | tail -1; done | tr '\\n' ' '"
+    expect_stdout: "OK: 11 routes, 24 modules, 0 error(s), 1 warning(s) OK: 9 routes, 20 modules, 0 error(s), 1 warning(s) OK: 2 routes, 6 modules, 0 error(s), 1 warning(s) OK: 1 routes, 4 modules, 0 error(s), 1 warning(s)"
+    expect_exit: 0
+    timeout: 120
+    network: false
+  - name: blueprints-rebuild-with-ids
+    run: "d=$(mktemp -d) && python3 code/make_blueprints.py --token abcdefghijklmnop --linkedin-org 12345678 --facebook-page 1234567890 --instagram-account 17841400000 --out $d >/dev/null && python3 code/validate_blueprint.py $d/linkedin-facebook.json --strict | tail -1; rm -rf $d"
+    expect_stdout: "OK: 9 routes, 20 modules, 0 error(s), 0 warning(s)"
+    expect_exit: 0
+    timeout: 120
+    network: false
+  - name: client-queue-against-stand-in
+    run: "sh code/check_client.sh 2>/dev/null | tail -1"
+    expect_stdout: "client ok: dry run, live queue, ids written back, idempotent, wrong token, credit cap"
+    expect_exit: 0
+    timeout: 120
+    network: false
+  - name: module-names-in-make-catalogue
+    run: "python3 code/validate_blueprint.py blueprints/all-in-one.json --online | grep catalogue"
+    expect_stdout: "catalogue: 13 of 13 module names exist"
+    expect_exit: 0
+    timeout: 120
+    network: true
+rubric:
+  - "After import into a Make account and connecting your pages, a --live post appears on the page and the JSON answer carries its id."
+  - "A wrong token never posts."

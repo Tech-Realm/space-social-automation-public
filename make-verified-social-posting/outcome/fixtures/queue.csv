@@ -1,0 +1,8 @@
+id,action,text,image_url,video_url,title,link,scheduled_at,status,post_id,posted_at
+q1,linkedin.text,We shipped the autumn menu today.,,,,,,,,
+q2,instagram.photo,Autumn menu is live,https://example.com/media/menu.jpg,,,,,,,
+q3,facebook.reel,Behind the scenes,,https://example.com/media/reel.mp4,Kitchen,,,,,
+q4,linkedin.article,Why we changed suppliers,,,,https://example.com/blog/suppliers,,,,
+q5,instagram.photo,Missing its image,,,,,,,,
+q6,facebook.text,Scheduled for later,,,,,2099-01-01T09:00:00,,,
+q7,linkedin.text,Already done,,,,,,posted,urn:li:share:1,2026-12-01T10:00:00

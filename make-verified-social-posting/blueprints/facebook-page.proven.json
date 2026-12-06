@@ -1,0 +1,1772 @@
+{
+ "flow": [
+  {
+   "id": 7,
+   "mapper": {},
+   "module": "gateway:CustomWebHook",
+   "version": 1,
+   "metadata": {
+    "restore": {
+     "parameters": {}
+    },
+    "designer": {
+     "x": -820,
+     "y": 0
+    },
+    "parameters": [
+     {
+      "name": "hook",
+      "type": "hook:gateway-webhook",
+      "label": "Webhook",
+      "required": true
+     },
+     {
+      "name": "maxResults",
+      "type": "number",
+      "label": "Maximum number of results"
+     }
+    ]
+   },
+   "parameters": {
+    "maxResults": 1
+   }
+  },
+  {
+   "id": 9,
+   "mapper": null,
+   "module": "builtin:BasicRouter",
+   "routes": [
+    {
+     "flow": [
+      {
+       "id": 11,
+       "filter": {
+        "name": "action = get_all_posts",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "get_all_posts",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "limit": "{{ifempty(7.limit; 25)}}",
+        "fields": [
+         "id",
+         "created_time",
+         "story",
+         "full_picture",
+         "message",
+         "permalink_url",
+         "picture",
+         "status_type",
+         "updated_time",
+         "attachments:description",
+         "attachments:media",
+         "attachments:target",
+         "attachments:title",
+         "attachments:type",
+         "attachments:url",
+         "attachments:subattachments",
+         "attachments:unshimmed_url"
+        ],
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:ListPosts",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "include_hidden",
+          "type": "boolean",
+          "label": "Include hidden posts"
+         },
+         {
+          "name": "fields",
+          "type": "select",
+          "label": "Fields",
+          "multiple": true,
+          "validate": {
+           "enum": [
+            "id",
+            "created_time",
+            "story",
+            "full_picture",
+            "message",
+            "permalink_url",
+            "picture",
+            "status_type",
+            "updated_time",
+            "attachments:description",
+            "attachments:media",
+            "attachments:target",
+            "attachments:title",
+            "attachments:type",
+            "attachments:url",
+            "attachments:subattachments",
+            "attachments:unshimmed_url"
+           ]
+          }
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit",
+          "required": true,
+          "validate": {
+           "max": 500
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "fields": {
+           "mode": "chose"
+          },
+          "page_id": {
+           "mode": "chose"
+          },
+          "include_hidden": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": -1200
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 111,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"post_id\": \"{{11.id}}\",\n  \"created_time\": \"{{11.created_time}}\",\n  \"message\": \"{{11.message}}\",\n  \"permalink_url\": \"{{11.permalink_url}}\",\n  \"full_picture\": \"{{11.full_picture}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -760
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 12,
+       "filter": {
+        "name": "action = get_posts_by_id",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "get_posts_by_id",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "id": "{{7.post_id}}\n",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:GetPost",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "id",
+          "type": "text",
+          "label": "Post ID",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": -900
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 112,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Open this module and map the Facebook module output fields you want returned to Python.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -500
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 13,
+       "filter": {
+        "name": "action = get_specific_post",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "get_specific_post",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "id": "{{7.post_id}}\n",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:GetPost",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "id",
+          "type": "text",
+          "label": "Post ID",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": -600
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 113,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Open this module and map the Facebook module output fields you want returned to Python.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": -240
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 14,
+       "filter": {
+        "name": "action = get_post_reactions",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "get_post_reactions",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "post": "{{7.post_id}}",
+        "summary": "{{ifempty(7.summary; true)}}"
+       },
+       "module": "facebook-pages:GetPostReactions",
+       "version": 6,
+       "metadata": {
+        "restore": {
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": -300
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 114,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Open this module and map the Facebook module output fields you want returned to Python.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 20
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 15,
+       "filter": {
+        "name": "action = create_text_post",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "create_text_post",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "message": "{{7.message}}",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:CreatePost",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "message",
+          "type": "text",
+          "label": "Post caption"
+         },
+         {
+          "name": "link",
+          "type": "url",
+          "label": "Link"
+         },
+         {
+          "name": "name",
+          "type": "text",
+          "label": "Link name"
+         },
+         {
+          "name": "description",
+          "type": "text",
+          "label": "Link description"
+         },
+         {
+          "name": "date",
+          "type": "date",
+          "label": "Publish date"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": 0
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 115,
+       "mapper": {
+        "body": "{\\n  \"ok\": true,\\n  \"action\": \"{{7.action}}\",\\n  \"post_id\": \"{{15.id}}\",\\n  \"id_alt\": \"{{15.post_id}}\"\\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 280
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 16,
+       "filter": {
+        "name": "action = create_single_image_post",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "create_single_image_post",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "photos": "{{7.photos}}",
+        "message": "{{7.message}}",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:CreatePostWithPhotos",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "photos",
+          "spec": [
+           {
+            "name": "type",
+            "type": "select",
+            "label": "Image input type",
+            "options": [
+             {
+              "label": "Map from previous module",
+              "value": "data",
+              "nested": [
+               {
+                "name": "fileName",
+                "type": "filename",
+                "label": "File name",
+                "required": true,
+                "semantic": "file:name"
+               },
+               {
+                "name": "data",
+                "type": "buffer",
+                "label": "Data",
+                "required": true,
+                "semantic": "file:data"
+               }
+              ],
+              "default": true
+             },
+             {
+              "label": "Use a photo URL",
+              "value": "url",
+              "nested": [
+               {
+                "name": "url",
+                "type": "url",
+                "label": "URL",
+                "required": true
+               }
+              ]
+             }
+            ],
+            "required": true
+           },
+           {
+            "name": "caption",
+            "type": "text",
+            "label": "Image caption"
+           }
+          ],
+          "type": "array",
+          "label": "Photos",
+          "required": true,
+          "validate": {
+           "maxItems": 30,
+           "minItems": 1
+          }
+         },
+         {
+          "name": "message",
+          "type": "text",
+          "label": "Post caption"
+         },
+         {
+          "name": "date",
+          "type": "date",
+          "label": "Publish date"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "photos": {
+           "mode": "edit"
+          },
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": 300
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 116,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Open this module and map the Facebook module output fields you want returned to Python.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 540
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 17,
+       "filter": {
+        "name": "action = create_multi_image_post",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "create_multi_image_post",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "photos": "{{7.photos}}",
+        "message": "{{7.message}}",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:CreatePostWithPhotos",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "photos",
+          "spec": [
+           {
+            "name": "type",
+            "type": "select",
+            "label": "Image input type",
+            "options": [
+             {
+              "label": "Map from previous module",
+              "value": "data",
+              "nested": [
+               {
+                "name": "fileName",
+                "type": "filename",
+                "label": "File name",
+                "required": true,
+                "semantic": "file:name"
+               },
+               {
+                "name": "data",
+                "type": "buffer",
+                "label": "Data",
+                "required": true,
+                "semantic": "file:data"
+               }
+              ],
+              "default": true
+             },
+             {
+              "label": "Use a photo URL",
+              "value": "url",
+              "nested": [
+               {
+                "name": "url",
+                "type": "url",
+                "label": "URL",
+                "required": true
+               }
+              ]
+             }
+            ],
+            "required": true
+           },
+           {
+            "name": "caption",
+            "type": "text",
+            "label": "Image caption"
+           }
+          ],
+          "type": "array",
+          "label": "Photos",
+          "required": true,
+          "validate": {
+           "maxItems": 30,
+           "minItems": 1
+          }
+         },
+         {
+          "name": "message",
+          "type": "text",
+          "label": "Post caption"
+         },
+         {
+          "name": "date",
+          "type": "date",
+          "label": "Publish date"
+         }
+        ],
+        "restore": {
+         "expect": {
+          "photos": {
+           "mode": "edit"
+          },
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -220,
+         "y": 600
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 117,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Open this module and map the Facebook module output fields you want returned to Python.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 260,
+         "y": 800
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 118,
+       "filter": {
+        "name": "create_video_post",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "create_video_post",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "url": "{{7.video_url}}",
+        "type": "url",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID",
+        "description": "{{7.video_caption}}"
+       },
+       "module": "facebook-pages:UploadVideo",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "type",
+          "type": "select",
+          "label": "Type",
+          "required": true,
+          "validate": {
+           "enum": [
+            "data",
+            "url"
+           ]
+          }
+         },
+         {
+          "name": "description",
+          "type": "text",
+          "label": "Video caption"
+         },
+         {
+          "name": "url",
+          "type": "url",
+          "label": "URL",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "type": {
+           "mode": "chose"
+          },
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -352,
+         "y": 940
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 119,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"video_id\": \"{{118.id}}\",\n  \"video_url\": \"{{7.video_url}}\",\n  \"video_caption\": \"{{7.video_caption}}\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true,
+            "validate": {
+             "max": 256
+            }
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 31,
+         "y": 1437
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 120,
+       "filter": {
+        "name": "get_video",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "get_video",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID",
+        "video_id": "{{7.video_id}}"
+       },
+       "module": "facebook-pages:GetVideo",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "video_id",
+          "type": "text",
+          "label": "Video ID",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -495,
+         "y": 1195
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 121,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Inspect module 120 output in Make, then map fields here.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 27,
+         "y": 1196
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 122,
+       "filter": {
+        "name": "list_videos",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "list_videos",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "limit": "{{ifempty(7.limit; 10)}}",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID"
+       },
+       "module": "facebook-pages:ListVideos",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "limit",
+          "type": "uinteger",
+          "label": "Limit",
+          "required": true,
+          "validate": {
+           "max": 500
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -634,
+         "y": 1542
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 123,
+       "mapper": {
+        "body": "{\\n  \"ok\": true,\\n  \"action\": \"{{7.action}}\",\\n  \"video_id\": \"{{122.id}}\",\\n  \"created_time\": \"{{122.created_time}}\",\\n  \"description\": \"{{122.description}}\",\\n  \"permalink_url\": \"{{122.permalink_url}}\",\\n  \"title\": \"{{122.title}}\",\\n  \"raw_id_alt\": \"{{122.video_id}}\"\\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 31,
+         "y": 1540
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    },
+    {
+     "flow": [
+      {
+       "id": 124,
+       "filter": {
+        "name": "upload_reel",
+        "conditions": [
+         [
+          {
+           "a": "{{7.action}}",
+           "b": "upload_reel",
+           "o": "text:equal"
+          }
+         ]
+        ]
+       },
+       "mapper": {
+        "url": "{{7.url}}",
+        "title": "{{7.title}}",
+        "page_id": "REPLACE_FACEBOOK_PAGE_ID",
+        "description": "{{7.description}}",
+        "uploadMethod": "url"
+       },
+       "module": "facebook-pages:uploadAReel",
+       "version": 6,
+       "metadata": {
+        "expect": [
+         {
+          "name": "page_id",
+          "type": "select",
+          "label": "Page",
+          "required": true
+         },
+         {
+          "name": "uploadMethod",
+          "type": "select",
+          "label": "Upload method",
+          "required": true,
+          "validate": {
+           "enum": [
+            "data",
+            "url"
+           ]
+          }
+         },
+         {
+          "name": "description",
+          "type": "text",
+          "label": "Description"
+         },
+         {
+          "name": "title",
+          "type": "text",
+          "label": "Title"
+         },
+         {
+          "name": "url",
+          "type": "url",
+          "label": "URL",
+          "required": true
+         }
+        ],
+        "restore": {
+         "expect": {
+          "page_id": {
+           "mode": "chose"
+          },
+          "uploadMethod": {
+           "mode": "chose"
+          }
+         },
+         "parameters": {}
+        },
+        "designer": {
+         "x": -352,
+         "y": 1840
+        },
+        "parameters": [
+         {
+          "name": "__IMTCONN__",
+          "type": "account:facebook",
+          "label": "Connection",
+          "required": true
+         }
+        ]
+       },
+       "parameters": {}
+      },
+      {
+       "id": 125,
+       "mapper": {
+        "body": "{\n  \"ok\": true,\n  \"action\": \"{{7.action}}\",\n  \"note\": \"Route completed. Inspect module 124 output in Make, then map fields here.\"\n}",
+        "status": "200",
+        "headers": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ]
+       },
+       "module": "gateway:WebhookRespond",
+       "version": 1,
+       "metadata": {
+        "expect": [
+         {
+          "name": "status",
+          "type": "uinteger",
+          "label": "Status",
+          "required": true,
+          "validate": {
+           "min": 100
+          }
+         },
+         {
+          "name": "body",
+          "type": "any",
+          "label": "Body"
+         },
+         {
+          "name": "headers",
+          "spec": [
+           {
+            "name": "key",
+            "type": "text",
+            "label": "Key",
+            "required": true
+           },
+           {
+            "name": "value",
+            "type": "text",
+            "label": "Value",
+            "required": true,
+            "validate": {
+             "max": 4096
+            }
+           }
+          ],
+          "type": "array",
+          "label": "Custom headers",
+          "validate": {
+           "maxItems": 16
+          }
+         }
+        ],
+        "restore": {
+         "expect": {
+          "headers": {
+           "mode": "chose"
+          }
+         }
+        },
+        "designer": {
+         "x": 31,
+         "y": 1840
+        }
+       },
+       "parameters": {}
+      }
+     ]
+    }
+   ],
+   "version": 1,
+   "metadata": {
+    "designer": {
+     "x": -520,
+     "y": 0
+    }
+   }
+  }
+ ],
+ "name": "Facebook Page API (webhook router)",
+ "metadata": {
+  "instant": true,
+  "version": 1,
+  "designer": {
+   "orphans": []
+  },
+  "scenario": {
+   "dlq": false,
+   "slots": null,
+   "dataloss": false,
+   "maxErrors": 3,
+   "autoCommit": true,
+   "roundtrips": 1,
+   "sequential": false,
+   "confidential": false,
+   "freshVariables": false,
+   "autoCommitTriggerLast": true
+  }
+ }
+}
